@@ -1,0 +1,1 @@
+"""OctoMed - plánovač služeb lékařů."""

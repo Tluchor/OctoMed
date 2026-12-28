@@ -1,0 +1,174 @@
+{
+  "name": "O4V Změny v průběhu období",
+  "start_date": "2027-01-04",
+  "days": 28,
+  "doctors": [
+    {
+      "name": "Adam",
+      "qualifications": []
+    },
+    {
+      "name": "Barbora",
+      "qualifications": []
+    },
+    {
+      "name": "Cyril",
+      "qualifications": []
+    },
+    {
+      "name": "David",
+      "qualifications": []
+    },
+    {
+      "name": "Eva",
+      "qualifications": []
+    },
+    {
+      "name": "Filip",
+      "qualifications": []
+    },
+    {
+      "name": "Gabriela",
+      "qualifications": []
+    },
+    {
+      "name": "Hana",
+      "qualifications": []
+    },
+    {
+      "name": "Ivan",
+      "qualifications": []
+    },
+    {
+      "name": "Jana",
+      "qualifications": []
+    }
+  ],
+  "staffing": [
+    {
+      "shift": "day",
+      "min": 3,
+      "max": 3
+    },
+    {
+      "shift": "night",
+      "min": 2,
+      "max": 2
+    },
+    {
+      "shift": "day",
+      "min": 2,
+      "max": 2,
+      "when": {
+        "weekdays": [
+          "so",
+          "ne"
+        ]
+      }
+    }
+  ],
+  "rules": [
+    {
+      "type": "count",
+      "doctors": [
+        "*"
+      ],
+      "max": 1,
+      "per": "day"
+    },
+    {
+      "type": "unavailable",
+      "doctors": [
+        "Adam"
+      ],
+      "when": {
+        "weeks": [
+          2
+        ]
+      }
+    },
+    {
+      "type": "unavailable",
+      "doctors": [
+        "Barbora"
+      ],
+      "when": {
+        "weekdays": [
+          "po"
+        ],
+        "except": {
+          "weeks": [
+            4
+          ]
+        }
+      }
+    },
+    {
+      "type": "unavailable",
+      "doctors": [
+        "Cyril"
+      ],
+      "shift": "night",
+      "when": {
+        "weeks": [
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "type": "count",
+      "doctors": [
+        "David"
+      ],
+      "max": 8,
+      "per": "period"
+    },
+    {
+      "type": "never_together",
+      "doctors": [
+        "Eva",
+        "Filip"
+      ],
+      "when": {
+        "weekdays": [
+          "po",
+          "ut",
+          "st",
+          "ct",
+          "pa"
+        ]
+      }
+    },
+    {
+      "type": "consecutive",
+      "doctors": [
+        "Gabriela"
+      ],
+      "max": 3
+    },
+    {
+      "type": "count",
+      "doctors": [
+        "Hana"
+      ],
+      "min": 1,
+      "per": "week",
+      "shift": "day"
+    },
+    {
+      "type": "prefer",
+      "doctors": [
+        "Ivan"
+      ],
+      "shift": "night"
+    },
+    {
+      "type": "prefer",
+      "doctors": [
+        "Jana"
+      ],
+      "shift": "day"
+    }
+  ]
+}

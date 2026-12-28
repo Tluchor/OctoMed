@@ -1,0 +1,77 @@
+{
+  "name": "R5X Nedostatek personálu",
+  "start_date": "2027-01-04",
+  "days": 7,
+  "doctors": [
+    {
+      "name": "Adam",
+      "qualifications": []
+    },
+    {
+      "name": "Barbora",
+      "qualifications": []
+    },
+    {
+      "name": "Cyril",
+      "qualifications": []
+    },
+    {
+      "name": "David",
+      "qualifications": []
+    },
+    {
+      "name": "Eva",
+      "qualifications": []
+    },
+    {
+      "name": "Filip",
+      "qualifications": []
+    }
+  ],
+  "staffing": [
+    {
+      "shift": "day",
+      "min": 2,
+      "max": 2
+    },
+    {
+      "shift": "night",
+      "min": 2,
+      "max": 2
+    }
+  ],
+  "rules": [
+    {
+      "type": "count",
+      "doctors": [
+        "*"
+      ],
+      "max": 1,
+      "per": "day"
+    },
+    {
+      "type": "unavailable",
+      "doctors": [
+        "Adam",
+        "Barbora",
+        "Cyril"
+      ],
+      "when": {
+        "weekdays": [
+          "pa"
+        ]
+      }
+    },
+    {
+      "type": "unavailable",
+      "doctors": [
+        "David"
+      ],
+      "when": {
+        "weekdays": [
+          "pa"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,104 @@
+{
+  "name": "VT2 Individuální dostupnost",
+  "start_date": "2027-01-04",
+  "days": 7,
+  "doctors": [
+    {
+      "name": "Adam",
+      "qualifications": []
+    },
+    {
+      "name": "Barbora",
+      "qualifications": []
+    },
+    {
+      "name": "Cyril",
+      "qualifications": []
+    },
+    {
+      "name": "David",
+      "qualifications": []
+    },
+    {
+      "name": "Eva",
+      "qualifications": []
+    }
+  ],
+  "staffing": [
+    {
+      "shift": "day",
+      "min": 1,
+      "max": 1
+    },
+    {
+      "shift": "night",
+      "min": 1,
+      "max": 1
+    }
+  ],
+  "rules": [
+    {
+      "type": "count",
+      "doctors": [
+        "*"
+      ],
+      "max": 1,
+      "per": "day"
+    },
+    {
+      "type": "sequence",
+      "doctors": [
+        "*"
+      ],
+      "first": "night",
+      "then": "day"
+    },
+    {
+      "type": "unavailable",
+      "doctors": [
+        "Adam"
+      ],
+      "when": {
+        "weekdays": [
+          "po",
+          "st"
+        ]
+      }
+    },
+    {
+      "type": "unavailable",
+      "doctors": [
+        "Barbora"
+      ],
+      "when": {
+        "weekdays": [
+          "so",
+          "ne"
+        ]
+      }
+    },
+    {
+      "type": "unavailable",
+      "doctors": [
+        "Cyril"
+      ],
+      "shift": "day"
+    },
+    {
+      "type": "count",
+      "doctors": [
+        "David"
+      ],
+      "min": 2,
+      "per": "week"
+    },
+    {
+      "type": "count",
+      "doctors": [
+        "Eva"
+      ],
+      "max": 3,
+      "per": "week"
+    }
+  ]
+}
