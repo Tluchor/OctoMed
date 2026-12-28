@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Autor | Jáchym Tlučhoř, C4a |
-| Kontakt | *doplnit* |
+| Kontakt | jachym.tluchor@gmail.com |
 | Škola | SPŠE Ječná |
 | Datum | 28. 12. 2026 |
 | Verze | 1.0 |
