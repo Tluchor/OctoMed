@@ -5,8 +5,8 @@
 | Autor | Jáchym Tlučhoř, C4a |
 | Kontakt | jachym.tluchor@gmail.com |
 | Škola | SPŠE Ječná |
-| Datum | 28. 12. 2026 |
-| Verze | 1.0 |
+| Datum | 1. 1. 2027 |
+| Verze | 2.0 |
 
 Jedná se o školní projekt.
 
@@ -16,13 +16,13 @@ Aplikace hledá přípustné rozpisy denních a nočních 12hodinových služeb 
 
 | Č. | Požadavek | Kde je splněn |
 |---|---|---|
-| P1 | různé počty lékařů, kvalifikace, období a pravidla | zadání v JSON, příkazy `nove`, `uprav` |
+| P1 | různé počty lékařů, kvalifikace, období a pravidla | zadání v JSON, `config/plans` |
 | P2 | skutečně paralelní výpočet, volitelný počet procesů | `worker.py`, nastavení `processes` |
 | P3 | režimy BEZ OMEZENÍ, LIMIT N, TIMEOUT X | nastavení `PEN_GUINE_MODE` |
 | P4 | ovládání během výpočtu: start, stav, pauza, resume, restart, konec | `console.py` |
 | P5 | žádná práce dvakrát, žádné zaseknutí | `protocol.py`, kapitola 4 |
 | P6 | záznam činnosti čitelný i po pádu | `journal.py`, příkaz `historie` |
-| P7 | doložení správnosti a úplnosti | příkaz `kontrola`, testy |
+| P7 | doložení správnosti a úplnosti | hlášení „prohledány všechny možnosti“, testy |
 | P8 | přehled lékaře a jistota jeho směn | příkaz `lekar` |
 
 ```mermaid
@@ -32,7 +32,7 @@ flowchart LR
     U --> C[Sledovat pracovníky]
     U --> D[Prohlížet rozpisy]
     U --> E[Zjistit služby lékaře]
-    U --> F[Ověřit výsledky]
+    U --> F[Prohlížet záznam činnosti]
 ```
 
 ## 2. Architektura
@@ -41,10 +41,9 @@ flowchart LR
 flowchart TB
     subgraph main[Hlavní proces]
         console[console.py<br>hlavní vlákno] --> octopus[hospitalOctopus<br>koordinátor]
-        watch[vlákno hlidac] --- octopus
-        console --> form[plan_form.py]
-        console --> report[report.py]
-        octopus --> problem[problem.py + rules.py]
+        watch[hlídací vlákno] --- octopus
+        console --> problem[problem.py + rules.py]
+        console --> settings[settings.py]
     end
     octopus -- fronta úkolů --> w1[_stethoscope_worker_1]
     octopus -- fronta úkolů --> w2[_stethoscope_worker_N]
@@ -57,20 +56,20 @@ flowchart TB
 |---|---|
 | `period.py` | směny, kalendář, podmínka `when` |
 | `rules.py` | jednotlivá pravidla |
-| `problem.py` | načtení zadání, přípustné týmy pro každou směnu |
-| `analysis.py` | proč rozpis neexistuje, upozornění, nezávislá kontrola |
+| `problem.py` | přípustné týmy pro každou směnu, důvod neexistence rozpisu |
+| `settings.py` | načtení souborů JSON a kontrola nastavení |
 | `protocol.py` | sdílená paměť a synchronizace (Parallel Hippocrates Protocol) |
 | `worker.py` | výpočetní proces a backtracking |
 | `hospital_octopus.py` | koordinátor |
 | `journal.py` | záznam činnosti |
-| `report.py`, `plan_form.py`, `console.py` | výstupy, formulář, ovládání |
+| `console.py` | ovládání a výpis výsledků |
 
 **Návrhové vzory**
 
 - **Strategy:** každé pravidlo je třída se stejnými metodami. Hledání neví, o jaké pravidlo jde.
 - **Factory:** `med_create_rule` vytvoří podle položky `type` správnou třídu.
 - **Producer–consumer:** koordinátor vkládá úkoly do fronty, pracovníci je odebírají.
-- **Command:** slovník příkazů v konzoli spojuje slovo, nápovědu a metodu.
+- **Command:** slovník příkazů v konzoli spojuje slovo a metodu.
 
 ```mermaid
 classDiagram
@@ -78,8 +77,6 @@ classDiagram
         +med_prepare(slots, teams)
         +med_filter(slot, team)
         +med_masks(schedule, slot)
-        +med_is_satisfied(schedule)
-        +med_describe()
     }
     Rule <|-- UnavailableRule
     Rule <|-- CountRule
@@ -112,7 +109,7 @@ vnitřní funkce podtržítkem.
    Když žádný tým nevyhovuje, hledání se vrátí o směnu zpět (backtracking).
 5. Každý rozpis má jen jednu cestu, jak vzniknout, a proto se žádný nenajde dvakrát.
 
-Před výpočtem `analysis.py` ověří, zda v některém dni, týdnu nebo celém období není potřeba víc služeb,
+Před výpočtem `med_find_obstacle` ověří, zda v některém dni, týdnu nebo celém období není potřeba víc služeb,
 než lékaři zvládnou. Neřešitelné zadání se tak často pozná hned a program vypíše důvod.
 
 ## 4. Paralelní zpracování a synchronizace
@@ -148,7 +145,7 @@ sequenceDiagram
     U->>K: resume
     O->>W: running.set()
     W-->>O: hotovo + počty směn lékařů
-    O-->>U: souhrn, uložení CSV
+    O-->>U: souhrn
 ```
 
 ```mermaid
@@ -157,12 +154,10 @@ stateDiagram-v2
     připraveno --> běží: start
     běží --> pozastaveno: pauza
     pozastaveno --> běží: resume
-    běží --> dokončeno: vše prohledáno / LIMIT
-    běží --> předčasně: zastav / TIMEOUT
-    pozastaveno --> předčasně: zastav
+    běží --> skončeno: vše prohledáno / LIMIT / TIMEOUT
+    pozastaveno --> skončeno: restart
     běží --> chyba: pád pracovníka
-    dokončeno --> běží: start
-    předčasně --> běží: start
+    skončeno --> běží: start / restart
     chyba --> běží: restart
 ```
 
@@ -173,12 +168,12 @@ v kolika procentech všech nalezených rozpisů lékař danou směnu má. 100 % 
 pravidel nelze nahradit.
 
 Pracovníci si během hledání počítají, kolik rozpisů obsahuje který tým na které směně, a na konci se počty
-sečtou. Funguje to tedy i pro miliony rozpisů, které se neukládají. Slova „vždy“ a „nikdy“ se zobrazí jen
-po prohledání všech možností.
+sečtou. Funguje to tedy i pro miliony rozpisů, které se neukládají. Pokud se neprošly všechny
+možnosti, program upozorní, že jde jen o podíl v nalezených rozpisech.
 
 ## 6. Konfigurace
 
-`config/settings.json`, mění se i příkazem `nastaveni`:
+`config/settings.json`, čte se při každém `start` a `restart`:
 
 | Položka | Hodnoty | Význam |
 |---|---|---|
@@ -186,18 +181,17 @@ po prohledání všech možností.
 | `PEN_GUINE_MODE` | `"BEZ OMEZENI"`, `"LIMIT"`, `"TIMEOUT"` | režim výpočtu |
 | `limit` | celé číslo ≥ 1 | počet rozpisů pro LIMIT |
 | `timeout_seconds` | kladné číslo | čas pro TIMEOUT, pauza se nepočítá |
-| `max_saved` | celé číslo ≥ 1 | kolik rozpisů nejvýše uložit, spočítají se všechny |
-| `tasks_per_process` | celé číslo ≥ 1 | jak jemně se dělí práce |
-| `plan` | cesta | naposledy otevřené zadání |
+
+K zobrazení se uloží nejvýše 1000 rozpisů (`MAX_SAVED` v `protocol.py`), spočítají se všechny.
 
 ## 7. Formát zadání (import)
 
 Soubory `config/plans/*.json`, kódování UTF-8. Povinné položky: `start_date` (RRRR-MM-DD), `days` (1–366),
-`doctors`, `staffing`. Nepovinné: `name`, `rules`.
+`doctors`, `staffing`. Nepovinné: `rules`. Příklad každého druhu pravidla je ve `VZOR.json`.
 
 ```json
 {
-  "name": "Ukázka", "start_date": "2027-01-04", "days": 7,
+  "start_date": "2027-01-04", "days": 7,
   "doctors": [{"name": "Adam", "qualifications": ["chirurgie"]}, {"name": "Eva"}],
   "staffing": [{"shift": "any", "min": 1, "max": 1}],
   "rules": [{"type": "unavailable", "doctors": ["Eva"], "when": {"weekdays": ["po"]}}]
@@ -222,8 +216,7 @@ Pro směnu platí **poslední** vyhovující řádek. Směna bez řádku zůstan
 | `only_with` | `partners`, `shift`, `when` | jen společně s někým z `partners` |
 | `prefer` | `shift`, `when` | nezávazné přání, vyhovující týmy se zkoušejí napřed |
 
-**Export:** `output/<běh>.csv`, oddělovač středník, UTF-8 s BOM.
-Sloupce: rozpis, datum, den, služba, lékaři.
+Export dat aplikace nemá, výsledky vypisuje na obrazovku.
 
 ## 8. Instalace a spuštění
 
@@ -234,34 +227,30 @@ Viz [README](../README.md). Program `.exe` se sestaví skriptem `bin/build_exe.b
 
 | Situace | Chování | Řešení |
 |---|---|---|
-| chyba v JSON nebo v pravidle | vypíše místo a důvod, zadání se neotevře | opravit soubor nebo použít formulář |
-| pravidlo neplatí pro žádnou směnu | chyba | opravit `when` nebo délku období |
+| chyba v JSON nebo v pravidle | vypíše důvod, běžící výpočet pokračuje | opravit soubor |
 | rozpis neexistuje | vypíše nalezený důvod | uvolnit pravidlo, přidat lékaře |
-| pravidla dovolují 24 hodin služby nebo práci bez dne volna | upozornění, výpočet proběhne | přidat pravidlo `sequence` nebo `consecutive` |
 | havárie pracovníka | stav „chyba“, ostatní se ukončí | `restart` |
-| pád počítače | při dalším startu upozornění | `historie`, znovu `start` |
-| CSV nelze uložit | hlášení, výsledky zůstanou v paměti | uvolnit místo nebo práva |
+| pád počítače | `historie` ukáže, že výpočet nebyl řádně ukončen | znovu `start` |
 
 ## 10. Záznam činnosti
 
-Každý běh má složku `logs/<datum>_<PID>` a každý proces v ní vlastní soubor. Jeden řádek je jedna událost v JSON.
-Zápis na disk se vynucuje nejvýše jednou za sekundu a vždy u důležitých událostí, takže při výpadku proudu
-chybí nanejvýš poslední okamžiky. Díky složce s PID lze spustit dva programy najednou, záznamy i výsledky
-se nesmíchají. Společné je jen nastavení, tam platí poslední uložená změna.
+Každý běh má složku `logs/<datum>_<PID>` a každý proces v ní vlastní soubor. Jeden řádek je jedna událost:
+čas, proces, popis. Každý řádek se hned vynutí na disk, takže přežije i výpadek proudu. Díky složce s PID
+lze spustit dva programy najednou a záznamy se nesmíchají.
 
 ## 11. Testování
 
-`python -m unittest discover -s test` – 26 testů, všechny prošly 28. 12. 2026 (Windows 11, Python 3.13).
+`python -m unittest discover -s test` – 16 testů, všechny prošly 1. 1. 2027 (Windows 11, Python 3.13).
 
 | Co se ověřuje | Výsledek |
 |---|---|
-| VO1 má přesně 4 rozpisy, shoda s hrubou silou | splněno |
-| 150 náhodných zadání se směsí pravidel: shoda s hrubou silou | splněno |
+| VO1 má přesně 4 rozpisy | splněno |
+| 150 náhodných zadání se směsí pravidel: shoda s hrubou silou a kontrolou nezávislou na aplikaci | splněno |
 | výsledek nezávisí na počtu procesů, žádné duplicity | splněno |
-| LIMIT vrátí přesně 1, 10 a 777 rozpisů | splněno |
+| LIMIT vrátí přesně 1, 10 a 777 rozpisů a žádný neporušuje pravidla | splněno |
 | pauza zastaví všechny procesy, TIMEOUT ji nepočítá | splněno |
 | násilně ukončený pracovník nezasekne aplikaci | splněno |
-| poškozený záznam zůstane čitelný | splněno |
+| záznam obsahuje každý úkol | splněno |
 
 Výsledky ukázkových zadání:
 
@@ -269,11 +258,11 @@ Výsledky ukázkových zadání:
 |---|---|
 | VO1 | 4 rozpisy |
 | VT2 | 4 066 278 rozpisů (potvrzeno samostatným výpočtem jinou metodou) |
-| VU3 | nalezeno 10 rozpisů, kontrola bez chyb |
-| O4V | nalezeno 10 rozpisů, kontrola bez chyb |
+| VU3 | nalezeno 10 rozpisů, kontrola v testech bez chyb |
+| O4V | nalezeno 10 rozpisů, kontrola v testech bez chyb |
 | R5X | neexistuje: v pátek jsou potřeba 4 služby, lékaři zvládnou nejvýše 2 |
 
-Zrychlení na VT2 (počítač s 20 logickými jádry): 1 proces 10,0 s, 4 procesy 2,9 s, 12 procesů 1,8 s.
+Zrychlení na VT2 (počítač s 20 logickými jádry): 1 proces 10,5 s, 4 procesy 3,0 s, 20 procesů 2,0 s.
 
 ## 12. Známá omezení
 
@@ -282,7 +271,8 @@ Zrychlení na VT2 (počítač s 20 logickými jádry): 1 proces 10,0 s, 4 proces
 - Důvod neexistence se hledá jen mezi běžnými příčinami. Jinak program ohlásí jen to, že rozpis není.
 - Po pádu počítače se výpočet spouští znovu, nepokračuje z místa přerušení.
 - Služby před začátkem období program nezná. Lze je zadat jako nedostupnost prvního dne.
-- Pravidla jsou modelová a nehlídají zákoník práce.
+- Pravidla jsou modelová a nehlídají zákoník práce. Program dovolí i 24 hodin služby nebo práci bez dne volna,
+  pokud to zadání nezakáže (pravidla `count`, `sequence`, `consecutive`).
 
 ## 13. Závislosti a právní informace
 
@@ -296,3 +286,4 @@ v ukázkách jsou smyšlená; při skutečném použití by zadání obsahovala 
 | Verze | Datum | Změny |
 |---|---|---|
 | 1.0 | 28. 12. 2026 | první úplná verze |
+| 2.0 | 1. 1. 2027 | zjednodušení: zadání a nastavení jen v JSON, kratší kód |

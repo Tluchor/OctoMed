@@ -2,8 +2,5 @@
   "processes": "auto",
   "PEN_GUINE_MODE": "LIMIT",
   "limit": 10,
-  "timeout_seconds": 30,
-  "max_saved": 1000,
-  "tasks_per_process": 50,
-  "plan": "config/plans/VO1.json"
+  "timeout_seconds": 30
 }

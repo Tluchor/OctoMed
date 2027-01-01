@@ -13,28 +13,21 @@ Konzolová aplikace, která paralelně hledá přípustné rozpisy 12hodinových
 ## První výpočet
 
 ```
-OctoMed> otevri 3        otevře zadání číslo 3
-OctoMed> zadani          vypíše ho česky ke kontrole
-OctoMed> start           spustí hledání
+OctoMed> start VO1       spustí hledání pro config/plans/VO1.json
 OctoMed> stav            činnost jednotlivých pracovníků
 OctoMed> pauza           pozastaví, 'resume' pokračuje
-OctoMed> rozpisy         tabulky výsledků
-OctoMed> lekar Adam      přehled služeb jednoho lékaře a jejich jistota
-OctoMed> kontrola        nezávislé ověření výsledků
+OctoMed> rozpisy 2       zobrazí druhý nalezený rozpis
+OctoMed> lekar Adam      služby lékaře a jistota jeho směn
+OctoMed> restart         načte znovu soubory a začne od začátku
+OctoMed> historie        záznam činnosti procesů
 OctoMed> konec           okamžitě ukončí aplikaci
 ```
 
-Vlastní zadání vytvoří `nove`, změní `uprav`. Všechny příkazy vypíše `pomoc`.
+## Vlastní zadání a nastavení
 
-## Počet procesů a režim
-
-Příkaz `nastaveni`, nebo soubor `config/settings.json`:
-
-```json
-{ "processes": 4, "PEN_GUINE_MODE": "LIMIT", "limit": 10 }
-```
-
-`"processes": "auto"` použije tolik procesů, kolik má počítač logických jader.
+1. Zkopírujte `config/plans/VZOR.json` (je v něm každý druh pravidla), přejmenujte a upravte v Poznámkovém bloku.
+2. V `config/settings.json` nastavte režim a počet procesů (`"auto"` = podle počítače).
+3. Napište `start NAZEV`. Po změně souborů za běhu stačí `restart`.
 
 ## Složky
 
@@ -45,5 +38,4 @@ Příkaz `nastaveni`, nebo soubor `config/settings.json`:
 | `config` | nastavení a zadání |
 | `doc` | dokumentace |
 | `bin` | program a skripty |
-| `output` | nalezené rozpisy v CSV (vznikne za běhu) |
 | `logs` | záznam činnosti procesů (vznikne za běhu) |

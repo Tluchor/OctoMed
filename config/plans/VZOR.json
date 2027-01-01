@@ -1,0 +1,29 @@
+{
+  "start_date": "2027-01-04",
+  "days": 7,
+  "doctors": [
+    {"name": "Adam", "qualifications": ["chirurgie"]},
+    {"name": "Barbora", "qualifications": ["chirurgie"]},
+    {"name": "Cyril"},
+    {"name": "David"},
+    {"name": "Eva"},
+    {"name": "Filip"},
+    {"name": "Gabriela"}
+  ],
+  "staffing": [
+    {"shift": "day", "min": 1, "max": 1},
+    {"shift": "night", "min": 1, "max": 1},
+    {"shift": "day", "min": 2, "max": 2, "require": {"chirurgie": 1}, "when": {"weekdays": ["pa"]}}
+  ],
+  "rules": [
+    {"type": "count", "doctors": ["*"], "max": 1, "per": "day"},
+    {"type": "sequence", "doctors": ["*"], "first": "night", "then": "day"},
+    {"type": "unavailable", "doctors": ["Adam"], "when": {"weekdays": ["po"], "except": {"weeks": [4]}}},
+    {"type": "unavailable", "doctors": ["Cyril"], "shift": "day"},
+    {"type": "count", "doctors": ["David"], "min": 2, "max": 3, "per": "week"},
+    {"type": "consecutive", "doctors": ["*"], "max": 3},
+    {"type": "never_together", "doctors": ["Barbora", "Eva"]},
+    {"type": "only_with", "doctors": ["Filip"], "partners": ["Adam", "@chirurgie"]},
+    {"type": "prefer", "doctors": ["Gabriela"], "shift": "night"}
+  ]
+}
